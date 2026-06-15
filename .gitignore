@@ -1,0 +1,24 @@
+# Go binaries
+bin/
+*.exe
+*.out
+
+# Go test coverage
+coverage out
+
+# Environment
+.env
+
+# Postgres
+.postgres/
+
+# nix
+result
+
+# Logs
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
