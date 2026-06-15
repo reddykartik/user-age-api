@@ -1,11 +1,11 @@
 version: "2"
 sql:
   - engine: "postgresql"
-    queries: "migrations/query.sql"
-    schema: "migrations/schema.sql"
+    queries: "db/migrations/query.sql"
+    schema: "db/migrations/schema.sql"
     gen:
       go:
         package: "sqlc"
-        out: "sqlc"
+        out: "db/sqlc"
         sql_package: "pgx/v5"
 
