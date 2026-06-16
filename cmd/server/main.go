@@ -1,9 +1,14 @@
 package main
 
 import (
+	"go.uber.org/zap"
 	"github.com/gofiber/fiber/v3"
-  "go.uber.org/zap"
 	"github.com/reddykartik/user-age-api/config"
+  db "github.com/reddykartik/user-age-api/db/sqlc"
+	"github.com/reddykartik/user-age-api/internal/routes"
+	"github.com/reddykartik/user-age-api/internal/handler"
+	"github.com/reddykartik/user-age-api/internal/services"
+	"github.com/reddykartik/user-age-api/internal/repository"
 	appLogger "github.com/reddykartik/user-age-api/internal/logger"
 )
 
@@ -12,31 +17,34 @@ func main() {
 	defer logger.Sync()
 
 	cfg, err := config.Load()
-  if err != nil {
-    logger.Fatal(
-      "failed to load configuration",
-      zap.Error(err),
-    )
-  }
-
-	db, err := config.ConnectDB(cfg)
 	if err != nil {
 		logger.Fatal(
-      "database connection failed",
-      zap.Error(err),
-    )
+			"failed to load configuration",
+			zap.Error(err),
+		)
 	}
 
-	defer db.Close()
+	pool, err := config.ConnectDB(cfg)
+	if err != nil {
+		logger.Fatal(
+			"database connection failed",
+			zap.Error(err),
+		)
+	}
+
+	defer pool.Close()
+
+  queries := db.New(pool)
+  repo := repository.New(queries)
+  service := services.New(repo)
+  user := handler.New(service)
 
 	app := fiber.New()
-	app.Get("/", func(c fiber.Ctx) error {
-		return c.SendString("Hello, World 👋!")
-	})
-  if err := app.Listen(":" + cfg.AppPort); err != nil {
-    logger.Fatal(
-      "server failed to start",
-      zap.Error(err),
-    )
-  }
+	routes.Register(app, user)
+	if err := app.Listen(":" + cfg.AppPort); err != nil {
+		logger.Fatal(
+			"server failed to start",
+			zap.Error(err),
+		)
+	}
 }

@@ -13,10 +13,9 @@ set (name, dob) = ($2, $3)
 where id = $1
 returning *;
 
--- name: DeleteUser :one
+-- name: DeleteUser :execrows
 delete from users
-where id = $1
-returning *;
+where id = $1;
 
 -- name: ListUsers :many
 select * from users;
