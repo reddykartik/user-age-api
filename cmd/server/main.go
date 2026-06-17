@@ -1,24 +1,24 @@
 package main
 
 import (
-	"go.uber.org/zap"
 	"github.com/gofiber/fiber/v3"
 	"github.com/reddykartik/user-age-api/config"
-  db "github.com/reddykartik/user-age-api/db/sqlc"
-	"github.com/reddykartik/user-age-api/internal/routes"
+	db "github.com/reddykartik/user-age-api/db/sqlc"
 	"github.com/reddykartik/user-age-api/internal/handler"
-	"github.com/reddykartik/user-age-api/internal/services"
-	"github.com/reddykartik/user-age-api/internal/repository"
 	appLogger "github.com/reddykartik/user-age-api/internal/logger"
+	"github.com/reddykartik/user-age-api/internal/middleware"
+	"github.com/reddykartik/user-age-api/internal/repository"
+	"github.com/reddykartik/user-age-api/internal/routes"
+	"github.com/reddykartik/user-age-api/internal/services"
+	"go.uber.org/zap"
 )
 
 func main() {
-	logger := appLogger.New()
-	defer logger.Sync()
-
+	appLogger.Init()
+	defer appLogger.Sync()
 	cfg, err := config.Load()
 	if err != nil {
-		logger.Fatal(
+		appLogger.Log.Fatal(
 			"failed to load configuration",
 			zap.Error(err),
 		)
@@ -26,7 +26,7 @@ func main() {
 
 	pool, err := config.ConnectDB(cfg)
 	if err != nil {
-		logger.Fatal(
+		appLogger.Log.Fatal(
 			"database connection failed",
 			zap.Error(err),
 		)
@@ -34,15 +34,21 @@ func main() {
 
 	defer pool.Close()
 
-  queries := db.New(pool)
-  repo := repository.New(queries)
-  service := services.New(repo)
-  user := handler.New(service)
+	queries := db.New(pool)
+	repo := repository.New(queries)
+	service := services.New(repo)
+	user := handler.New(service)
 
 	app := fiber.New()
+	app.Use(middleware.Recover())
+	app.Use(middleware.RequestID())
+	app.Use(middleware.Logger())
 	routes.Register(app, user)
+	/* app.Get("/panic", func(c fiber.Ctx) error {
+		panic("test panic")
+	}) */
 	if err := app.Listen(":" + cfg.AppPort); err != nil {
-		logger.Fatal(
+		appLogger.Log.Fatal(
 			"server failed to start",
 			zap.Error(err),
 		)

@@ -56,10 +56,17 @@ func (q *Queries) GetUser(ctx context.Context, id int32) (User, error) {
 
 const listUsers = `-- name: ListUsers :many
 select id, name, dob from users
+order by id
+limit $1 offset $2
 `
 
-func (q *Queries) ListUsers(ctx context.Context) ([]User, error) {
-	rows, err := q.db.Query(ctx, listUsers)
+type ListUsersParams struct {
+	Limit  int32
+	Offset int32
+}
+
+func (q *Queries) ListUsers(ctx context.Context, arg ListUsersParams) ([]User, error) {
+	rows, err := q.db.Query(ctx, listUsers, arg.Limit, arg.Offset)
 	if err != nil {
 		return nil, err
 	}

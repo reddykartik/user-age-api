@@ -1,8 +1,8 @@
 package models
 
 type Request struct {
-	Name string `json:"name" validate:"required"`
-	DOB  string `json:"dob" validate:"required,datetime=2006-01-02"`
+	Name string `json:"name" validate:"required,min=2,max=100"`
+	DOB  string `json:"dob" validate:"required"`
 }
 
 type Response struct {

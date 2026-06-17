@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"github.com/jackc/pgx/v5/pgtype"
 	db "github.com/reddykartik/user-age-api/db/sqlc"
 	"github.com/reddykartik/user-age-api/internal/models"
 	"github.com/reddykartik/user-age-api/internal/repository"
@@ -35,7 +36,22 @@ func (s *User) CreateUser(
 	ctx context.Context,
 	req models.Request,
 ) (models.Response, error) {
-	user, err := s.repo.CreateUser(ctx, req.Name, req.DOB)
+	err := ValidateRequest(req)
+	if err != nil {
+		return models.Response{}, err
+	}
+	dob, err := ParseDOB(req.DOB)
+	if err != nil {
+		return models.Response{}, err
+	}
+	user, err := s.repo.CreateUser(ctx, db.CreateUserParams{
+		Name: req.Name,
+		Dob: pgtype.Date{
+			Time:  dob,
+			Valid: true,
+		},
+	},
+	)
 	if err != nil {
 		return models.Response{}, err
 	}
@@ -66,7 +82,23 @@ func (s *User) UpdateUser(
 	id int32,
 	req models.Request,
 ) (models.Response, error) {
-	user, err := s.repo.UpdateUser(ctx, id, req.Name, req.DOB)
+	err := ValidateRequest(req)
+	if err != nil {
+		return models.Response{}, err
+	}
+	dob, err := ParseDOB(req.DOB)
+	if err != nil {
+		return models.Response{}, err
+	}
+	user, err := s.repo.UpdateUser(ctx, db.UpdateUserParams{
+		ID:   id,
+		Name: req.Name,
+		Dob: pgtype.Date{
+			Time:  dob,
+			Valid: true,
+		},
+	},
+	)
 	if err != nil {
 		return models.Response{}, err
 	}
@@ -86,8 +118,15 @@ func (s *User) DeleteUser(
 
 func (s *User) ListUsers(
 	ctx context.Context,
+	page int,
+	limit int,
 ) ([]models.Response, error) {
-	users, err := s.repo.ListUsers(ctx)
+	offset := (page - 1) * limit
+	users, err := s.repo.ListUsers(
+		ctx,
+		offset,
+		limit,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -99,7 +138,7 @@ func (s *User) ListUsers(
 		if err != nil {
 			return nil, err
 		}
-	  res = append(res, curr)
+		res = append(res, curr)
 	}
 	return res, nil
 }

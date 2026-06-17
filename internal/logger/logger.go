@@ -2,12 +2,16 @@ package logger
 
 import "go.uber.org/zap"
 
-func New() *zap.Logger {
-	logger, err := zap.NewProduction()
+var Log *zap.Logger
 
+func Init() {
+	l, err := zap.NewProduction()
 	if err != nil {
 		panic(err)
 	}
+	Log = l
+}
 
-	return logger
+func Sync() {
+	_ = Log.Sync()
 }

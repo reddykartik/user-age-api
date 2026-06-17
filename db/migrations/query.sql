@@ -18,5 +18,7 @@ delete from users
 where id = $1;
 
 -- name: ListUsers :many
-select * from users;
+select * from users
+order by id
+limit $1 offset $2;
 

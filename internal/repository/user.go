@@ -3,9 +3,7 @@ package repository
 import (
 	"context"
 	"errors"
-	"github.com/jackc/pgx/v5/pgtype"
 	db "github.com/reddykartik/user-age-api/db/sqlc"
-	"time"
 )
 
 type User struct {
@@ -18,20 +16,9 @@ func New(q *db.Queries) *User {
 
 func (r *User) CreateUser(
 	ctx context.Context,
-	name string,
-	dob string,
+	params db.CreateUserParams,
 ) (db.User, error) {
-	parsedDob, err := time.Parse("2006-01-02", dob)
-	if err != nil {
-		return db.User{}, err
-	}
-	return r.queries.CreateUser(ctx, db.CreateUserParams{
-		Name: name,
-		Dob: pgtype.Date{
-			Time:  parsedDob,
-			Valid: true,
-		},
-	})
+	return r.queries.CreateUser(ctx, params)
 }
 
 func (r *User) GetUser(
@@ -43,22 +30,9 @@ func (r *User) GetUser(
 
 func (r *User) UpdateUser(
 	ctx context.Context,
-	id int32,
-	name string,
-	dob string,
+	params db.UpdateUserParams,
 ) (db.User, error) {
-	parsedDob, err := time.Parse("2006-01-02", dob)
-	if err != nil {
-		return db.User{}, err
-	}
-	return r.queries.UpdateUser(ctx, db.UpdateUserParams{
-		ID:   id,
-		Name: name,
-		Dob: pgtype.Date{
-			Time:  parsedDob,
-			Valid: true,
-		},
-	})
+	return r.queries.UpdateUser(ctx, params)
 }
 
 func (r *User) DeleteUser(
@@ -77,6 +51,16 @@ func (r *User) DeleteUser(
 	return nil
 }
 
-func (r *User) ListUsers(ctx context.Context) ([]db.User, error) {
-	return r.queries.ListUsers(ctx)
+func (r *User) ListUsers(
+	ctx context.Context,
+	offset int,
+	limit int,
+) ([]db.User, error) {
+	return r.queries.ListUsers(
+		ctx,
+		db.ListUsersParams{
+			Limit:  int32(limit),
+			Offset: int32(offset),
+		},
+	)
 }
