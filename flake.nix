@@ -9,7 +9,7 @@
   in {
     devShells.${system}.default = pkgs.mkShell {
       packages = with pkgs; [
-        go sqlc postgresql golangci-lint
+        go sqlc postgresql golangci-lint goose docker
       ];
     };
   };

@@ -1,6 +1,10 @@
-create table if not exists users (
+-- +goose Up
+create table users(
   id serial primary key,
   name text not null,
   dob date not null
 );
+
+-- +goose Down
+drop table users;
 

@@ -1,0 +1,8 @@
+.git
+result
+coverage.out
+bin
+tmp
+.env
+Dockerfile.old
+
